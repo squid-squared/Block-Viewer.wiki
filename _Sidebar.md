@@ -4,6 +4,8 @@
 
 - [Reporting bugs](Reporting-bugs)
 - [Installing on Linux](Installing-on-Linux)
+- [Experimental VR scene viewing](VR)
+- [Experimental Windows VR](Windows-VR)
 - [Installing on macOS](Installing-on-macOS)
 - [Updates](Updates)
 - [Asset imports](Asset-imports)

@@ -14,6 +14,7 @@
 - [IK Edit and bone contacts](IK-Edit)
 - [Create native animations](Animation-creation)
 - [Local photo poser](Poser)
+- [Dev Toolbox](Dev-Toolbox)
 
 **Contributing**
 

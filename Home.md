@@ -80,31 +80,25 @@ Dev helpers: `block-tools.cmd` (Block Tools). Old `aurora-tools.cmd` still launc
 
 ## Guides
 
-These live in `docs/` and publish to the
-[wiki](https://github.com/ape-squared/Block-Viewer/wiki).
+Readable on the site: [Docs](https://ape-squared.github.io/Block-Viewer/docs/).
+Markdown sources stay in `docs/` (and refresh the site + wiki on push).
 
-**Testers**
+**Testers** — [Reporting bugs](https://ape-squared.github.io/Block-Viewer/docs/reporting-bugs/),
+[Linux](https://ape-squared.github.io/Block-Viewer/docs/linux/),
+[macOS](https://ape-squared.github.io/Block-Viewer/docs/macos/),
+[Updates](https://ape-squared.github.io/Block-Viewer/docs/updates/),
+[Imports](https://ape-squared.github.io/Block-Viewer/docs/imports/),
+[LiveMesh](https://ape-squared.github.io/Block-Viewer/docs/livemesh/),
+[Hand contacts](https://ape-squared.github.io/Block-Viewer/docs/hand-contacts/),
+[IK Edit](https://ape-squared.github.io/Block-Viewer/docs/ik-edit/),
+[Animations](https://ape-squared.github.io/Block-Viewer/docs/animation-creation/),
+[Poser](https://ape-squared.github.io/Block-Viewer/docs/poser/)
 
-- [Reporting bugs](Reporting-bugs)
-- [Installing on Linux](Installing-on-Linux)
-- [Installing on macOS](Installing-on-macOS)
-- [Updates](Updates)
-- [Asset imports](Asset-imports)
-- [LiveMesh](Blender-Live)
-- [Motorcycle hand contacts](Hand-contacts)
-- [IK Edit and bone contacts](IK-Edit)
-- [Create native animations](Animation-creation)
-- [Local photo poser](Poser)
+**Contributing** — [Translating](https://ape-squared.github.io/Block-Viewer/docs/translating/),
+[Branding](https://ape-squared.github.io/Block-Viewer/docs/branding/)
 
-**Contributing**
-
-- [Translating the viewer](Translating)
-- [Branding and interface](Branding)
-
-**Technical**
-
-- [RLVa implementation status](RLVa)
-- [Licences and notices](Licences)
+**Technical** — [RLVa](https://ape-squared.github.io/Block-Viewer/docs/rlva/),
+[Licences](https://ape-squared.github.io/Block-Viewer/docs/licences/)
 
 ---
 

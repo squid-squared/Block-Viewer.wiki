@@ -9,7 +9,7 @@
 - [Installing on macOS](Installing-on-macOS)
 - [Updates](Updates)
 - [Asset imports](Asset-imports)
-- [LiveMesh](Blender-Live)
+- [LiveMesh](LiveMesh)
 - [Motorcycle hand contacts](Hand-contacts)
 - [IK Edit and bone contacts](IK-Edit)
 - [Create native animations](Animation-creation)

@@ -1,14 +1,29 @@
-> This page is generated from [docs/BUG_REPORTING.md](https://github.com/ape-squared/Block-Viewer/blob/main/docs/BUG_REPORTING.md). To change it, edit that file in the repository: edits made here are replaced.
+> This page is generated from [docs/BUG_REPORTING.md](https://github.com/squid-squared/Block-Viewer/blob/main/docs/BUG_REPORTING.md). To change it, edit that file in the repository: edits made here are replaced.
 
 # Alpha bug reports
 
 "Report a bug", in the top bar, the Help menu and on the login screen, opens
 the project's
-[GitHub issue forms](https://github.com/ape-squared/Block-Viewer/issues/new/choose)
+[GitHub issue forms](https://github.com/Aurora-Viewer/Aurora-Viewer/issues/new/choose)
 in the browser. The tester needs a GitHub account, chooses the bug report
 template and fills it in on GitHub. "Copy trace" and "Open report folder",
 in the crash window, give the full technical details, to review before
 sharing them (the full trace may contain personal paths).
+
+## Fake fixes in the comments
+
+**The team never hands out a fix or a tool as a download.** A test build
+only ever comes from a
+[release page of the repository](https://github.com/Aurora-Viewer/Aurora-Viewer/releases),
+named on the issue by a team member (the "Member" badge beside their name).
+A comment that offers a file to download as a "fix" or a "diagnostic tool"
+(a zip on a file-sharing site, a chat attachment, a shortened link), above
+all from an account you do not know, is malware: do not open it, and ask on
+the issue when in doubt. If you ran it: delete it, run a full scan with
+your antivirus and change the passwords saved on that PC. The Issue lure
+guard workflow hides such comments when a new account writes them and warns
+the reporter ([HUMANS.md](Guide-for-humans), "Issue lure guard"); it does not
+catch everything.
 
 ## Crash reports
 
@@ -76,40 +91,104 @@ What each part tells the one who fixes it:
   panic's stack.
 - **Exit code**, when the watcher saw the end, with its usual meaning:
   `0x00000001` is what Task Manager's End task gives (often after a
-  freeze), `0xC0000409` a fast fail (abort, out of memory), `0xC00000FD`
-  a stack overflow.
+  freeze), `0xCFFFFFFF` that Windows ended a viewer it judged not
+  responding (the "Close the program" of a window marked "Not
+  responding"), `0xC0000409` a fast fail (abort, out of memory),
+  `0xC00000FD` a stack overflow.
 - **End of session**, when the watcher did not see it (it stopped with the
   viewer): the duration then comes from the last sign of life (`alive.txt`,
   every 5 s), and a Windows start right after it says the system went down
   (system crash, power loss). A shutdown or restart of Windows itself is
   heard by the watcher and never reported. On Linux, a viewer stopped by
   SIGTERM, SIGHUP or SIGINT (log out, shutdown, a closed terminal, Ctrl+C)
-  is not reported either.
+  is not reported either. Nor is a new version that an update's helper
+  ended before its first frame and rolled back, the previous version
+  coming back with its "did not complete" notice; a rollback that could
+  not restore the previous version is still reported.
 - **Window**: answering until the end, or not answering for the last N s.
+  A window that came out of a freeze in the last 60 s reads "answering
+  again M s before the end, after not answering for about N s": Windows
+  may still end a window it took for hung after it answers again (exit
+  code `0xCFFFFFFF`), and without it the report would say it answered
+  until the end. The end is when the watcher saw the viewer stop; with no
+  watcher (Linux) it is the viewer's last note, written every 5 s, so M
+  can read up to 5 s low (0 for a session ended within 5 s of the window
+  answering again).
 - **GPU device lost**: the renderer's device-lost callback fired (driver
   reset, GPU removed).
+- **Risk factors** (GPU loss or stall only): what was stacked up, from
+  what the report already has: the heavy effects first (contact shadows,
+  GTAO, SSR…), video-memory headroom of 10 % or less, an overlay hook, a
+  region change in the last 60 s, then the preset, driver and session
+  length. A list, not a diagnosis: no rating comes with it, since the order
+  is a guess at weight and no crash statistics back it yet.
 - **GPU work at the loss**: the frame last submitted to the card and the
   last one it finished, each with its age at the loss, and what that says:
   a hang (the last frame not finished 0.5 s or more after its submission:
   the driver reset the card; a real hang on an RTX 5070 Ti was declared
   1.1 s after), a fault the driver found in a frame's work (the loss within
   0.1 s of the submission, or after the frame ended), or undecided between
-  the two. Frame numbers and ages only.
+  the two. Frame numbers and ages only. It describes the loss that began
+  the end of the session: the first of the last losses less than five
+  minutes apart, not a recovery's new device lost after it.
+- **GPU work at the later losses**: when the viewer recovered (or tried
+  to) and the card was lost again, each later loss in the same words,
+  numbered (`loss 2: …`). "nothing submitted yet (lost while starting)"
+  there is a recovery whose new device was lost before its first frame.
+- **Open files at the loss** (Linux): how many files the viewer had open
+  when the card was lost, against its open-file limit, and what held them
+  (`812 of 1024 (sockets 690, sync files 3, files 119)`). At the limit,
+  Mesa reports the descriptor it could not get as "out of memory" and the
+  card is lost, so the row tells that apart from video memory that ran out
+  (#2970). Counts only, never a file name.
 - **GPU recoveries**: the graphics card resets the viewer recovered from
-  during the session (`AURORA_GPU_RECOVERY=1`), how many, and for the first
+  during the session (Preferences › Graphics, on by default), how many, and for the first
   five when in the session, how long the recovery took and whether it came
   back with the safe graphics. Only shown when the session ended badly later.
 - **Overlay hooks**: the overlay or capture programs that injected their
   hook into the viewer during the session (Discord, Steam, RivaTuner, OBS
-  game capture), named from the viewer's fixed list only.
-- **Vulkan layers on offer**: the `VK_LAYER_*` names the Vulkan loader offers
-  to the viewer, noted at the very start, so a crash while Vulkan starts has
-  them too.
+  game capture), named from the viewer's fixed list only (Windows).
+- **Overlay hooks at GPU loss**: the known hooks loaded when the first GPU
+  loss of the session happened, recovered from or not, or `none loaded`
+  (Windows).
+- **Vulkan layers installed**: the `VK_LAYER_*` names the Vulkan loader
+  lists, noted at the very start, so a crash while Vulkan starts has them
+  too. A listed layer was not necessarily enabled. **Vulkan layers eligible
+  (known ones)**: those of the viewer's known list that no variable or
+  loader filter turned off, which still does not prove they ran.
 - **GPU errors**: the errors wgpu reported, first of each in the order they
-  came: `out-of-memory` or the wgpu operation that failed
-  (`Queue::write_buffer`). Their messages stay in the local log.
+  came, with their count, ten at most: `out-of-memory`, with the call when
+  the log names it (`out-of-memory in Device::create_bind_group (x2)`), or
+  the wgpu operation that failed (`Queue::write_buffer (x155)`). On a GPU
+  loss with none, the row says so. Their messages stay local: in the log,
+  and up to 50 distinct ones with their labels, counts and age in
+  `gpu-errors-private.txt`.
+- **OS GPU reset records** (GPU loss or stall, or when the OS recorded
+  something): what the operating system noted of a GPU reset from two
+  minutes before to five minutes after the session's end. Linux: the kernel
+  lines of a GPU driver (`journalctl`, else `dmesg`), published as fixed
+  labels (`amdgpu timeout`, `DRM reset`). Windows: Display 4101 and
+  LiveKernelEvent 141 / 117 / 1a8, with their times. The row also says
+  whether the query worked: collected, partial (one event channel
+  unavailable), incomplete (a cap reached) or not collected and why. The
+  kernel lines, event text, TDR / HAGS / MPO registry values and WATCHDOG
+  dump names stay local; the registry values and dumps are read when the
+  report is built and may have changed since the crash. The queries share
+  one two-second budget.
+- **XR runtime**: the VR runtime of the session, as a fixed name (SteamVR,
+  Meta, Virtual Desktop, Monado, Windows Mixed Reality or other), and
+  whether it created the Vulkan device. Only shown when one was loaded.
 - **Last state**: screen, frame rate, frame time, window size, graphics
-  preset, memory, video memory used / budget, texture memory pressure,
+  preset, memory (the viewer's working set, and what it has committed,
+  resident or paged out), the PC's memory (available / total, and on
+  Windows the commit charge of all programs against its limit, RAM and
+  page file: at the limit every allocation fails, so an out of memory with
+  a viewer far below it means another program filled the PC), video
+  memory used / budget, the tightest video memory
+  headroom of the last 60 seconds (the driver's budget less what it
+  counted for the viewer, in MB, negative while the viewer was past its
+  budget: a card shared with another program, where the driver moves
+  memory out and the frames slow down together), texture memory pressure,
   objects, avatars, regions, as noted every 2 seconds, and the swapchain
   recreations of the last 10 seconds (window resizes among them), frozen
   when the graphics card is lost. It also tells the cause of a GPU loss
@@ -125,7 +204,7 @@ What each part tells the one who fixes it:
   loss was seen (the
   reason wgpu gave, the class of its message, the first place that saw it),
   how long the GPU held the render thread past 2 seconds (no row otherwise:
-  a reset that comes sooner shows in **GPU work at the loss**), the other Aurora viewers on the card (from the viewer registry, not in demo),
+  a reset that comes sooner shows in **GPU work at the loss**), the other Block viewers on the card (from the viewer registry, not in demo),
   and the card's memory in use by all programs and by the others (Windows). Fixed words and numbers only.
 - **Recent warnings and errors**: the last 20, as
   `-<seconds before the end> s | level | Rust module | kind`, repeats folded
@@ -164,12 +243,32 @@ inlined functions included, to functions and source lines. It then:
   the process start and the system modules are skipped, so the same crash
   keeps its signature across versions and offsets. Without symbols
   (development build, release older than the symbols), the signature is the
-  build's debug id and its first offsets;
+  build's debug id and its first offsets. A stack with no frame of the
+  viewer at all (a thread of another program's DLL loaded in the process)
+  is signed by that module's first three offsets and its debug or code ID.
+  This groups the same DLL crashing at the same place across viewer builds.
+  If both IDs are missing, the report needs manual duplicate triage;
 - when an open issue already has the same signature, comments there with
   the new occurrence (version, system, GPU) and closes the new issue as its
   duplicate; otherwise renames the issue `Crash: <kind> in <function>` and
   sets the Bug type;
 - adds the `crash-triaged` label to the issue it signed.
+
+A GPU loss (`GPU device lost`, `GPU device lost at startup`) or an
+`Unexpected shutdown` is signed differently, since its stack shows the
+driver or the last state seen, not the cause. Its signature is the card
+family from the GPU row (`NVIDIA RTX 30`, `AMD RX 9000`, `AMD integrated`,
+`Intel Arc`, `Apple M2`, with ` laptop` for a laptop chip) and the system
+(Windows, macOS, Linux). A GPU loss adds the work the card had in hand
+(`hang`, `fault`, `at startup`, from the "GPU work at the loss" row). An
+unexpected shutdown adds how it ended (system restarted, viewer and
+watcher stopped together, ended from outside, or the exit code) and the
+window (never shown, not answering, answering). The version, the driver
+and the model inside the family stay out, so the reports of one group
+land on one issue, renamed for example
+`Crash: GPU device lost, NVIDIA RTX 30, hang (Windows)`. The comment of
+each duplicate on it also gives its risk factors (the settings that were
+on), so what tells the reports of a group apart stays visible.
 
 The signature lives in a hidden comment, the last line of the triage
 section. An open issue is a reference only when it carries the
@@ -200,7 +299,7 @@ disabled for now; its code stays in the tree, out of the build, to be
 brought back later: uncomment every line marked "Bug report form (disabled,
 see main.rs)" (`main.rs` lists its files). The rest of this page describes
 that form, as it works once enabled, and its GitHub setup.
-`AURORA_DEMO_BUG_REPORT` has no effect while it is disabled.
+`BLOCK_DEMO_BUG_REPORT` has no effect while it is disabled.
 
 The shared form can be reached from the top bar, Help and the login screen.
 "Send from Block" is the first choice and the default mode of new reports.
@@ -295,9 +394,29 @@ The `public` subfolder contains the chosen text and, if included,
 local diagnostics and must never be attached to a public issue. Nothing
 leaves the PC besides the text of the issue: GitHub's API takes no
 attachment, so in both modes the viewer opens the `public` folder and the
-tester drags `screenshot.png` into the issue themselves. The viewer runs no
+tester drags `screenshot.png` into the issue themselves. Block runs no
 server of its own for the reports.
 
----
+### Validation
 
-*Deeper protocol, offline-validation, and contributor-depth sections are omitted here so this page stays readable.*
+`BLOCK_DEMO_BUG_REPORT=1` with demo mode opens a sample report. Both
+sending modes stay local, without GitHub authorisation and without opening
+the browser. The `details`, `image`, `image-ui` and `direct` modes show
+respectively the information with the location unticked, a screenshot of
+the scene, a screenshot with the interface and the direct sending choice.
+The form opens after the scene has loaded (frame 550).
+`refresh` takes a screenshot without the interface then enables the option
+at frame 700 and disables it at frame 900. `language` switches the already
+open window to English at frame 700, then to French at frame 900, without
+changing the saved preferences. To test the language manually in
+Preferences, launch without the `--language` argument, which would force
+the language of the process.
+Test the unticked fields, the copy, the export, an image with removal then
+re-adding, a screenshot with and without the interface, the resizing and
+both languages. Change the text, choose Picture or Data, close then reopen
+from Report a bug: check that the text, the checkboxes, the image and the
+tab are kept. Also test the entry from the login screen and the Help menu.
+
+The real authorisation and the publication of a test report on GitHub are
+validated by the human, with their account. Also check the cancellation and
+the refusal of the authorisation. The automated tests open no real issue.

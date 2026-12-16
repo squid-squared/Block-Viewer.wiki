@@ -1,4 +1,4 @@
-> This page is generated from [docs/BRANDING.md](https://github.com/ape-squared/Block-Viewer/blob/main/docs/BRANDING.md). To change it, edit that file in the repository: edits made here are replaced.
+> This page is generated from [docs/BRANDING.md](https://github.com/squid-squared/Block-Viewer/blob/main/docs/BRANDING.md). To change it, edit that file in the repository: edits made here are replaced.
 
 # Block Viewer branding and interface
 
@@ -292,7 +292,7 @@ dragging a handle switch to `violet_light`, like any selection.
 
 ## Logos
 
-Files in [`assets/branding/`](https://github.com/ape-squared/Block-Viewer/tree/main/assets/branding):
+Files in [`assets/branding/`](https://github.com/squid-squared/Block-Viewer/tree/main/assets/branding):
 
 | File | Use |
 |---|---|
@@ -314,7 +314,7 @@ an effect to it; the one-colour versions above are the only recolourings.
 ## README buttons
 
 The buttons of the README header and its "Soon" pill are small SVG files in
-[`docs/readme/`](https://github.com/ape-squared/Block-Viewer/tree/main/docs/readme), drawn like the viewer's own: flat face, radius of
+[`docs/readme/`](https://github.com/squid-squared/Block-Viewer/tree/main/docs/readme), drawn like the viewer's own: flat face, radius of
 4, a Tabler icon and Inter SemiBold.
 
 | File | Use |
@@ -329,6 +329,86 @@ with the fallback fonts of a machine without Inter. For another button, copy
 a file, change the icon paths, the label and that width, then the width of
 the `svg` and of its `rect` (18 + 20 + 9 + text + 18).
 
----
+## Icons: Tabler
 
-*Deeper protocol, offline-validation, and contributor-depth sections are omitted here so this page stays readable.*
+All the icons of the interface are [Tabler Icons](https://tabler.io/icons)
+(MIT), drawn in white then tinted with the palette.
+Do not mix them with another icon set.
+
+- The full library (version 3.49.0) is in
+  [`assets/tabler-icons/`](https://github.com/squid-squared/Block-Viewer/tree/main/assets/tabler-icons): `outline/` (5,184
+  outline icons) and `filled/` (1,054 filled icons). This is where an icon
+  is chosen; the Tabler site lets you search by keyword.
+- Only the icons in use are embedded in the viewer:
+  `crates/block-viewer/assets/icons/tabler/outline/<name>.svg` and
+  `…/tabler/filled/<name>.svg`.
+- In the code, an icon bears its Tabler name: `eye-off` for the outline
+  version, `eye-filled` for the filled version.
+
+**The filled version first.** Tabler only offers a filled version for one
+icon in five: we take it whenever it exists and expresses the function
+well. The outline version is used in three cases:
+
+- **linear glyphs**, which have no surface to fill: cross, plus, minus,
+  tick, arrows, undo / redo, refresh, rotate, `</>`;
+- **struck-through icons** (`eye-off`, `microphone-off`, `volume-off`,
+  `message-off`, `ban` for blocking): Tabler only draws them as outlines;
+- **functions with no suitable filled icon**: object (`box`), people in the
+  plural (`users`, `users-group`, `user-plus`), loudspeaker (`volume`), map
+  (`map`), hands (`hand-grab`, `hand-stop`), sitting (`armchair`), walking /
+  running (`walk`, `run`)…
+
+Do not force a filled icon that does not express the function. Two icons
+that go as a pair (link / unlink, plus / minus) stay in the same style.
+A function keeps the same icon everywhere (script = `code`, object = `box`,
+outfit = `hanger-2-filled`, profile = `user-filled`, block = `ban`, a
+friend's right to modify our objects = `pencil-filled`…): look for the icon
+already in use before adding one.
+
+**Adding an icon:**
+
+1. Choose the name in `assets/tabler-icons/filled/`, otherwise in
+   `assets/tabler-icons/outline/` (e.g. `microphone.svg`).
+2. Copy it into `crates/block-viewer/assets/icons/tabler/filled/` (or
+   `outline/`).
+3. Add its name to the `FILLED` (or `OUTLINE`) list of
+   `crates/block-viewer/src/ui/icons.rs`.
+4. Use it with `icons.get("microphone-filled")` (or `icons.get("volume")`
+   for an outline icon), tinted by the palette.
+
+The icons of the parcel permissions (right end of the location field) are
+coloured green / red; a bar drawn by the code strikes through those that
+are forbidden. The icon in front of the web links of the chat and of the
+profiles is `circle-check-filled` in `success` (trusted site),
+`alert-triangle-filled` in `amber` (external link) or `circle-x-filled` in
+`danger` (dangerous link), also in their warnings.
+
+## Cursors
+
+The world cursors are drawn from the same Tabler outline icons, in the
+`ink` colour outlined with `bar` to stay readable over any scenery
+(`crates/block-viewer/src/cursors.rs`). The rules are those of the Legacy Viewer,
+only the drawings change:
+
+| Situation | Cursor |
+|---|---|
+| Object to touch | `hand-finger` alone, the fingertip is the clicked point |
+| Sit, buy, pay, open | arrow + badge `armchair`, `shopping-cart`, `coin`, `package` |
+| Media: play, pause, open | arrow + badge `player-play`, `player-pause`, `device-tv` |
+| Zoom on the object | arrow + badge `zoom-in` |
+| Grab a physical object, move a HUD | `hand-grab` alone |
+| Camera: Alt, Ctrl + Alt, Ctrl + Alt + Shift | `focus-centered`, `view-360`, `arrows-move`, centred on the targeted point |
+| Eyedropper of the colour picker | `color-picker`, the tip is the sampled point |
+
+With the arrow + badge, the tip of the arrow is the clicked point.
+
+## Shortcut keys
+
+In Preferences › Shortcuts, each key of a shortcut is a light capsule on
+the dark button, without a "+" between them. Letters, digits, F1 to F9 and
+the arrows use Tabler's key icons (`square-letter-w-filled`,
+`square-number-1-filled`, `square-f5-filled`, `square-arrow-up-filled`).
+The other keys (Ctrl, Alt, Shift, Esc, F10 to F12, numeric keypad, accented
+letters…) are a capsule of the same shape around their name; a mouse button
+adds the `mouse-filled` icon before its name, as Tabler has no icon per
+button.

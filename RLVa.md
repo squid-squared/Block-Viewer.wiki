@@ -1,4 +1,4 @@
-> This page is generated from [docs/RLVA.md](https://github.com/ape-squared/Block-Viewer/blob/main/docs/RLVA.md). To change it, edit that file in the repository: edits made here are replaced.
+> This page is generated from [docs/RLVA.md](https://github.com/squid-squared/Block-Viewer/blob/main/docs/RLVA.md). To change it, edit that file in the repository: edits made here are replaced.
 
 # RLVa implementation status
 
@@ -6,11 +6,18 @@ The `rlva` task implements the Legacy Viewer's RLVa 2.4.2 command families,
 targeting RLV protocol 3.4.3, referenced by issue #687. Human grid validation
 is pending. Preferences > RLVa > Enable RLVa is
 off by default, including settings written before the option existed.
-Disabling it releases all session restrictions and discards queued commands.
+RLVa starts when a login starts with it on, and once it runs it never stops
+before the viewer quits, as in the Legacy Viewer (RlvHandler::setEnabled at
+STATE_LOGIN_CLEANUP, RlvSettings::onChangedSettingMain;
+`world/rlva/switch.rs`, #1866): turning it off shows "RLVa will be disabled
+after you restart" and the restrictions stay for the whole session. On the
+login screen, before RLVa has started, the switch applies at once both ways;
+turning it on during a session waits for the next login. Starting with it
+off releases all restrictions and discards queued commands.
 The preference persists; object locks never do. The native next-login flag
 persists separately by avatar UUID after tploc or a locked sitting session,
 forcing the last position while RLVa remains enabled. It initially defaults
-to the last position, as in the reference. Disabling clears that flag too.
+to the last position, as in the reference. A start with RLVa off ignores it.
 Its ordered, coalesced writes run off the frame thread and flush at shutdown;
 offline demos never read or write this catalogue.
 
@@ -19,6 +26,13 @@ Reference: `RlvCommand`, `RlvHandler`, `RlvActions`, `RlvInventory`,
 Legacy Viewer (originally LGPL 2.1, Kitty Barnett). The upstream
 [command documentation](https://docs.catznip.com/rlva/allinone/) is useful for
 script authors; the command lists below describe this branch specifically.
+
+The rule is the Legacy Viewer's behaviour, neither stricter nor looser, with
+two exceptions: a control the Legacy Viewer does not have follows the
+restriction of its nearest neighbour, and an asset id is never shown where
+the creators' permission rule hides it. (RLVa could be turned off during a
+session until #1866; it now waits for the next start, as in the Legacy
+Viewer.)
 
 ## Current command families
 
@@ -112,15 +126,33 @@ script authors; the command lists below describe this branch specifically.
   responses are still sent on acceptance or an RLVa refusal. Blocked offers
   and requests use busy replies, without manufacturing a user decline.
   Invitation text is masked under recvim or showloc as appropriate.
-  standtp records the pre-sit location and returns only after a successful
-  forced sit followed by a stand.
+  standtp records the pre-sit location of a sit asked while it is held, by
+  hand or forced, and returns only after a successful sit followed by a
+  stand; a ground sit records none.
+  A landmark dropped in the world opens no portal where the teleport by that
+  landmark is refused (tplm, or unsit while seated); crossing a portal is a
+  teleport to a location, refused under tploc. The Teleport Home menu entries
+  are greyed under either tplm or tploc; the Home buttons and the teleport
+  itself give way only under both.
 - Actions: buy, pay, rez; linkset touchall/world/attach/attachself/attachother,
-  touchhud/this, interact and fartouch.
+  touchhud/this, interact and fartouch. Interact drops every pick, a HUD's
+  included: no click action, media, menu or selection by a click, on a HUD
+  as in the world; our own avatar keeps its menu and a worn HUD its Touch
+  entry. Fartouch leaves the HUDs alone.
   Vendor payments obey buy; resident payments obey pay. Fartouch includes
   the exact distance boundary; sitting/teleport distances remain exclusive.
   A worn removal-locked HUD cannot be hidden through the HUD switch and
   prevents wireframe rendering. Add-only locks do not impose that condition.
   Transparency highlighting also obeys edit and showloc.
+  Under showloc, About Land shows only the agent's own parcel or a group's
+  parcel when the agent holds one of the group's return powers, and Region /
+  Estate only for the region's owner and the estate managers
+  (RlvUIEnabler::canViewParcelProperties and canViewRegionProperties). The
+  question is asked again for what the window shows, and a parcel that has
+  not arrived yet keeps the window hidden instead of closing it
+  (`world/rlva/land_gate.rs`); an open window keeps drawing while its next
+  parcel loads only in the same region. A refused or closed About Land leaves the
+  selection to the Buy access question and the Buy Land window.
 - Inventory: detach, addattach/remattach, addoutfit/remoutfit,
   sharedwear/unwear, unsharedwear/unwear. COF changes are checked as deltas;
   native detach and attach messages are checked too. Scripted removal honors
@@ -190,6 +222,14 @@ script authors; the command lists below describe this branch specifically.
   reference's defaults; releasing the last FOV limit restores the user's value.
   Active FOV commands use the reference's physical bounds adjusted for window
   aspect; enabling RLVa without camera commands preserves the native view.
+  The distance limits hold the third-person and follow views only, never
+  mouselook nor the joystick flycam, which the FOV limits do not reach
+  either (LLAgentCamera::calcCameraPositionTargetGlobal,
+  LLViewerJoystick::moveFlycam). The avatar's limits are measured from its
+  head, the origin's from the place the avatar's own view gives the camera,
+  and one of the two holds the camera at a time: the avatar's when its two
+  ends are equal (`camdistmax:0` alone is such a lock), else the origin's
+  when there is one. Nothing forces mouselook.
 - Vision: per-object setsphere blend, fixed/variable blur, chromatic
   aberration and pixelation; avatar/camera origins, distance/value extension
   and tweened local modifiers. At most six sphere effects run in order on
@@ -200,17 +240,77 @@ script authors; the command lists below describe this branch specifically.
   HUD attachments and also applies to photos without the interface; opaque
   overlay texels suppress object hits while terrain navigation remains usable.
   setcam_textures/camtextures temporarily replace world diffuse/PBR base
-  textures and particle textures, leaving avatars and attachments intact;
+  textures and particle textures, leaving avatars and attachments intact.
+  An empty value is the Legacy Viewer's flat grey (`IMG_DEFAULT`), painted
+  locally and not fetched; an explicit id uses that texture.
   getcam_textures reads the active override. showself/showselfhead preserve
   HUD visibility. setcam_avdist/camavdist silhouettes use the reference's
   dark colour and take precedence over render exceptions.
 - Display: showinv, showminimap, showworldmap, shownametags and
-  showhovertext/all/hud/world.
+  showhovertext/all/hud/world. In Appearance, showinv disables the "My
+  Outfits" list alone, and leaves it and the outfit editor once, when it
+  starts (RlvBehaviourToggleHandler<RLV_BHVR_SHOWINV>); the outfit gallery
+  stays, without the list of an outfit's items Block adds to it. Pay stays
+  enabled in a profile under pay: the pay window refuses to open. Back and
+  Forward toward a place showloc hid stay enabled, and ask for the zeroed
+  place the history keeps (LLTeleportHistory::goToItem).
 - Privacy: showloc, shownames (including strict UUID exceptions) and
   shownearby. Display names, rich chat, notifications, hover text, maps and
   radar use privacy projections while canonical identities and transcript
   filenames stay intact. Hidden-name avatar menus expose the reference's
-  limited actions. Application links and place details filter labels and
+  limited actions. The right-click menu of an avatar in the world (and of what
+  they wear) greys View profile, Become friends, Add to contact set, Send IM,
+  Give my calling card, Voice call, Invite to group, Ignore and Offer teleport
+  while `@shownames` hides that resident (`RLV.CanShowName`,
+  `Avatar.EnableAddFriend`, `Avatar.EnableCall` and `Object.EnableMute`,
+  menu_avatar_other.xml); Block voice follows Ignore and a name-plate click
+  that would run one of them does nothing (both stricter than the Legacy
+  Viewer, which has neither). A conversation (an IM, a group chat, its
+  members and header), the notices about them (an IM, a friendship offer),
+  the friends, group and search lists, the group profile, About Land and the
+  estate and region windows name their people whoever is around, and a click
+  on such a name opens the profile. The menu of a name greys View profile and
+  Zoom in while `@shownames` is set (FSCommon::checkIsActionEnabled) and keeps
+  the friendship offer, the history and the copies; the people lists offer no
+  friendship to a hidden resident (PeopleContextMenu). A name the
+  restriction hides in a chat (a speaker of the nearby chat, a rewritten
+  mention) opens no menu, as the Legacy Viewer writes it as plain text
+  (FSChatHistory). The owner and the creator of an item, in the inventory or
+  in an object's contents, follow LLSidepanelItemInfo field by field: the
+  owner is hidden unless excepted, the creator when they also own the item
+  or stand nearby, and a hidden one is a plain stand-in that opens no
+  profile. A bare link to a resident in chat keeps the
+  name it shows, as the Legacy Viewer does not test it (LLUrlEntryAgent); the
+  label of a labelled link is filtered like the text around it
+  (RlvUtil::filterNames and filterLocation). A `/mention` link is rewritten
+  where RlvUtil::filterMentions runs: on every line of the nearby chat and in
+  what an object or the system says, not in a script's prompt, where it reads
+  "@" and the name of its resident (LLUrlEntryAgentMention has no RLVa
+  test). `@shownames` and `@showloc` rewrite the names and the places in
+  what no resident typed: an object's chat and IMs, the system's messages,
+  the viewer's notices. What a resident typed, in the nearby chat or in an
+  IM session, ours included, is shown as typed
+  (LLFloaterIMNearbyChatHandler::processChat filters only when the source is
+  not an avatar). A script's prompt (its dialog or text box, its permission
+  question, its link prompt) is shown as the simulator sent it, the name of
+  the object's owner included (process_script_dialog and
+  process_script_question have no RLVa test); a click on that name opens no
+  profile while the restriction hides the resident. The giver of an
+  inventory offer, and who accepts or declines what we gave, is hidden only
+  while they stand around with neither a conversation nor their profile
+  open (inventory_offer_handler, RlvUIEnabler::hasOpenIM and
+  hasOpenProfile); it is decided once, when the notice arrives, and its
+  card, the notification history and the on-screen chat follow. A payment
+  names its resident. A hidden resident's radar mark stays on the name tag
+  and leaves the map dot (LLVOAvatar::getNameTagColor, LLNetMap::draw). The
+  build General tab, the object profile and Inspect hide the owner, and the
+  creator only when they also own the object or stand around
+  (LLPanelPermissions::refresh). The label of an application link found
+  from an id (a resident, a group, a parcel, an experience) is shown as
+  found; what a label takes from its address is rewritten like the text
+  around it. A line read back from a transcript keeps the name and the
+  text the file gives it (FSFloaterNearbyChat::loadHistory): what was
+  hidden when it was said is hidden in the file. Place details
   disallow copying a hidden location. New landmarks, picks and classifieds
   cannot reveal the current location; existing entries remain editable.
   Teleport offers retain only eligible recipients (permissive tplure
@@ -242,7 +342,8 @@ script authors; the command lists below describe this branch specifically.
   Positive query-angle domains, exact axis cases and solar-glow component
   resets follow the native conversion helpers. Temporary overrides restore
   the user's local environment when released or disabled. Native environment
-  changes respect the lock.
+  changes respect the lock. A sky forced while no setenv lock is held gives
+  way to the user's next choice of environment, the shared one included.
 - Editing: edit, editobj, editattach and editworld at selection, local
   transforms and network writes, including material and media capabilities;
   viewtransparent and viewwireframe. viewnote/viewscript/viewtexture also
@@ -307,6 +408,13 @@ separate tester kit provides 221 cases, eight LSL probes, read-only query
 and catalogue sweeps, textures and blank results. Keep unavailable cases and
 documented differences explicit until functional parity is certified.
 
+Development builds also carry the RLVa self-test, the Dev Toolbox tool T1
+([docs/DEV_TOOLBOX.md](Dev-Toolbox#the-rlva-self-test)): logged in, the
+human starts it and gets a pass / fail report of the rules it can check with
+its own worn test objects and, when chosen, its own prims. It complements the
+tester kit and does not replace it: it covers neither chat, messages,
+teleports nor anything that involves another resident.
+
 Before live scripts, inspect the offline viewer in both languages:
 
 1. Open Preferences > RLVa. RLVa starts off; subordinate options are
@@ -344,9 +452,109 @@ one of two issuers, then global disable while a response is pending.
   reattachment across crossings, and relogin from a locked session. Verify
   disabling releases every restriction and cancels the next-login override.
 
-Keep these checks open against #687 after integration. No grid
+Keep these checks open in TASKS.md and #687 after integration. No grid
 connection or credentials are needed for offline tests.
 
----
+## Offline validation
 
-*Deeper protocol, offline-validation, and contributor-depth sections are omitted here so this page stays readable.*
+Final integration on 2026-10-22, rebased onto current main through #827:
+`scripts/check.ps1` passes with 4,442 workspace tests, zero failures and 27
+ignored, including 121 RLVa tests. Scripts, formatting and Clippy are clean;
+the explicit Vulkan pixel test also passes. The tester kit's four command-source
+hashes still match its original baseline after this rebase. Existing native
+captures identify their pre-rebase build; disabled/released fixtures were
+replayed without interrupting the human's normal-mode test viewer.
+
+`cargo test --workspace rlva` exercises parsing, enable/disable, multiple
+issuers, strict exceptions, redirection, UTF-8 filtering, reply channels,
+camera ownership, garbage collection, shared paths and clothing locks.
+Run `scripts/check.ps1` for the required complete workspace checks.
+
+Validation on 2026-10-22, including merged PRs #805, #807, #809, #810, #812 and #814: `scripts/check.ps1` passes with 4,415 workspace
+tests passed, zero failures and 27 ignored; scripts, formatting and Clippy
+are clean. This includes 121 RLVa logic/integration/shader tests, covering
+environment conversions, command notifications, permission filtering,
+teleport consent, edit/material/media guards, folder scopes/exceptions,
+inventory moves, folded point folders, ordered outfit transactions, camera
+compatibility, IM ranges, stand returns, visual-effect lifecycle/tweens,
+alpha masks, shader validation, display-only privacy, surface distances,
+local teleports across region edges, encoded empty/UTF-8 replies, attachment
+recovery timing, saved-asset ordering, locked/nostrip replacement, temporary
+attachments, changing attachment points, allowlisted debug writes, real target
+dimensions and pick-coordinate conversion, registered privacy commands and
+strict exceptions, location history, landmark/pick/classified writes, mixed
+teleport-offer recipients, restricted native name menus, longest Unicode/URL
+matches, active/inactive camera replies, focus defaults, preset mutations,
+command discovery, historical outfit order, attachment groups and own locks,
+group/name/role selection, asynchronous loading and precise restoration,
+confirmed seat/ground transitions, root-seat queries, sit/stand actors and
+legality, delayed-action cancellation and ordered clothing/bodypart notices,
+aspect-dependent FOV bounds, OwnerSay case folding and malformed clear,
+attachment-name casing, double-precision destinations and teleport headings,
+deferred actors and one-use resolution tickets. An offline packet test proves
+that map resolution emits the ticket without sending a teleport itself.
+Inventory conformance also covers balanced names, link/permission precedence,
+gesture COF planning, folder-link boundaries, folded content rules, deepest
+folder search, old/partial preference defaults, prefix modes, hidden locked
+presence replies and the exact nostrip scope. Native French enabled and
+English disabled captures show the inventory options and their disabled state.
+IM-query tests cover consent, deduplicated questions, exception formatting,
+remembered permission, friends/block/receive filters, session closure,
+disable cancellation, Unicode splitting and encoded busy/normal IM fields.
+Native EN/FR captures show the real consent card while IM locks are active.
+Rename tests cover baseline/new arrivals, preserving later manual names,
+no-modify folder creation and confirmed moves, bounded failures, reattachment
+and global-disable cancellation. The native French `rename` capture and log
+confirm `Modifiable bracelet (chest)` and the `.(skull)` destination.
+Communication and permission conformance additionally covers native busy
+session UUIDs, local/wire substitution, offline/staff/typing exemptions,
+group/conference recipients, existing sessions, startim before native session
+creation, status/automatic teleport acceptance, actual attachment points and
+simulator ownership flags. Secure/normal issuer combinations, channel
+exclusion activation, vendor/resident payment guards, exact touch boundaries
+and locked HUD visibility are checked too. Native FR/EN `communication`
+captures and logs show the replacement messages and a blocked new session;
+the EN `temporary` and FR `hud-lock` captures/logs confirm their source gate,
+HUD visibility and filled rendering.
+The additional Vulkan test
+`cargo test --workspace rlva_gpu --locked -- --ignored` checks five sphere
+modes, chained masks, reduced-scene upscaling and overlay alpha holes from
+real GPU pixels without egui. It passes, including the extended upscale
+and overlay-composition case.
+These checks cover the implemented scenarios; they do not certify live-grid
+parity with real controllers and simulator timing.
+
+Initial native preference validation (`4e22e952`): the dev viewer builds
+successfully. Inspected offline captures
+`.scratch/rlva-disabled-fr.png`, `rlva-enabled-fr.png` and
+`rlva-released-en.png` (1440 × 1000, frame 850): the switch is off with no
+locks, on with the synthetic restrictions, then off with an empty list.
+Labels, hints and session controls fit the preferences layout, on the RLVa
+page, which opens on a notice that RLVa is very experimental and still in testing.
+
+Native vision validation on 2026-10-22: inspected all five sphere modes,
+the FR overlay with alpha holes, forced textures and release captures.
+With the newer fixed avatar framing, `resolution` (FR) visibly renders
+coarse 12-pixel blocks while the UI remains sharp; `resolution-released`
+(EN) restores full detail. These are offline presentation checks, not live
+script or complete-parity acceptance.
+
+Native conformance captures on 2026-10-22: inspected `privacy` (FR),
+`privacy-except` and `privacy-released` (EN), and `nearby` (FR). Names and
+current-location labels hide, the chosen speaker remains visible through
+the strict exception, disabling restores the names/place, and Nearby is
+empty. Inspected `camera-focus` (EN), `camera-prefs` (FR), `head` (FR),
+`self` (EN) and `silhouette` (FR): camera focus targets the avatar's head,
+restricted preference fields are disabled, own head/body visibility follows
+the commands and the distant other avatar becomes a dark silhouette.
+These are offline native checks, without human grid acceptance.
+The `sitting` FR capture and its native demo log confirm one object sit,
+one stand and then `ground_sit=true, object_seated=false`. Fixture actions
+are delivered once per rendered frame, even when native updates repeat.
+
+`BLOCK_DEMO_RLVA=enabled|disabled|released|restart` opens the native
+preference page and delivers synthetic object commands through `World::apply`.
+Capture after frame 800. The modes show active locks, ignored commands, locks
+released at the next start with RLVa off (the demo stops it in place), and
+the switch turned off in the session with its restart alert and the locks
+kept. These fixtures do not establish grid parity.

@@ -1,7 +1,7 @@
-> This page is generated from [README.md](https://github.com/ape-squared/Block-Viewer/blob/main/README.md). To change it, edit that file in the repository: edits made here are replaced.
+> This page is generated from [README.md](https://github.com/squid-squared/Block-Viewer/blob/main/README.md). To change it, edit that file in the repository: edits made here are replaced.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ape-squared/Block-Viewer/main/assets/branding/block/01-logos/lockup/block-lockup-on-dark-240.png" alt="Block" width="280">
+  <img src="https://raw.githubusercontent.com/squid-squared/Block-Viewer/main/assets/branding/block/01-logos/lockup/block-lockup-on-dark-240.png" alt="Block" width="280">
 </p>
 
 # Block Viewer
@@ -32,7 +32,7 @@ Portions of this codebase are derived from the open-source **[Aurora Viewer](htt
 - Block is built by **many contributors** (maintainers, testers, and engineers in this repository’s history), just as Aurora’s lineage reflects many Aurora contributors. See [NOTICE.md](Licences).
 - We keep source and releases public because that is how GPL and good open-source practice work, and because Aurora’s openness is what made this possible.
 
-Licence text and third-party credits: [LICENSE.md](https://github.com/ape-squared/Block-Viewer/blob/main/LICENSE.md), [LICENSE](https://github.com/ape-squared/Block-Viewer/blob/main/LICENSE), [NOTICE.md](Licences).
+Licence text and third-party credits: [LICENSE.md](https://github.com/squid-squared/Block-Viewer/blob/main/LICENSE.md), [LICENSE](https://github.com/squid-squared/Block-Viewer/blob/main/LICENSE), [NOTICE.md](Licences).
 
 Not affiliated with Linden Lab. Second Life® is a trademark of Linden Research, Inc.
 
@@ -75,7 +75,7 @@ cargo build -p block-viewer            # debug
 cargo build -p block-viewer --release  # release
 ```
 
-Dev helpers: `block-tools.cmd` (Block Tools). Old `aurora-tools.cmd` still launches it.
+Dev helpers: `block-tools.cmd` (Block Tools).
 
 ---
 

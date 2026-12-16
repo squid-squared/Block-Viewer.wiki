@@ -1,12 +1,10 @@
-> This page is generated from [docs/LINUX.md](https://github.com/ape-squared/Block-Viewer/blob/main/docs/LINUX.md). To change it, edit that file in the repository: edits made here are replaced.
+> This page is generated from [docs/LINUX.md](https://github.com/squid-squared/Block-Viewer/blob/main/docs/LINUX.md). To change it, edit that file in the repository: edits made here are replaced.
 
 # Installing Block Viewer on Linux
 
-Block’s published releases today are **Windows**. When a Linux archive is
-attached to a [release](https://github.com/ape-squared/Block-Viewer/releases),
-it is a portable tarball: extract and run, nothing to install as root. You
-can also [build from source](#building-from-source). The notes below match the
-upstream Linux packaging; tell us what breaks on your distro.
+Every release of Block Viewer comes with a Linux build: an archive to
+extract and run, with nothing to install as root. It is tested on Arch Linux
+and CachyOS; other recent distributions work the same way.
 
 ## Requirements
 
@@ -94,7 +92,7 @@ The first time a web page or a video needs them, the viewer asks before it
 downloads the media plugins (about 200 MB), once; "Not now" leaves a
 Download button in Preferences › Sound and voice › Media and where the page
 would show, and the same row shows the progress. They go to
-`~/.local/share/auroraviewer/media-plugins`.
+`~/.local/share/blockviewer/media-plugins`.
 
 - **Video does not play:** check that the GStreamer packages of step 1 are
   installed (`gst-libav` / `gstreamer1.0-libav` for H.264 and AAC).
@@ -111,16 +109,67 @@ would show, and the same row shows the progress. They go to
 
 ## Updates
 
-The viewer tells you when a new version is out, but it cannot replace
-itself on Linux yet: its "Open the release page" button leads to the new
-archive. Extract it as in step 2, in place of the old folder or next to it.
-Your settings, cache and logs are kept: they are not in the viewer's folder.
+The viewer tells you when a new version is out and installs it in place, as
+on Windows: "Install and restart Block" downloads the release's archive,
+checks its published SHA-256, then replaces the viewer's folder while the
+old instance closes. The previous version is kept until the new one has
+drawn a frame; if it stops before that, the old one is restored and
+restarted. Your settings, cache and logs are kept: they are not in the
+viewer's folder.
 
 | What | Where |
 |---|---|
 | Settings | `~/.config/blockviewer` |
 | Cache | `~/.cache/blockviewer` |
 | Logs, media plugins | `~/.local/share/blockviewer` |
+
+The viewer must own its folder: it replaces it from the folder above, and
+only the package's own entries are moved, so your own files beside it stay
+where they are. A folder it cannot write to (a system-wide installation made
+by root) or a sandbox that mounts the package read-only (Flatpak, Snap,
+AppImage) is refused rather than forced: the update window says so as soon as
+it offers the new version, with no "Update" button, and links the release
+page, for the package manager or the bundle to update. The Automatic mode
+downloads nothing there. Block asks for no elevation, and an installation
+updated by such a tool keeps working: the viewer only offers the new version.
+
+**For packagers.** A distribution package whose package manager installs
+Block's updates can say so: its launcher sets `BLOCK_PACKAGED=1`. Block
+then opens no update window for an ordinary release and checks no more while
+it runs, except once when the user changes the update channel; the sign-in screen still shows that a newer version exists. At
+launch it still checks for a release it needs to sign in (below the minimum
+supported version); the update window then says to update through the
+package manager, without a link to the release download. Once the release's
+grace period to sign in anyway is over, it offers only Quit until the
+package is updated. A **Check for updates** the user asks for still opens the
+window, with the same advice. The update channel stays in the Preferences:
+the launch check reads the minimum version from that channel's latest
+release. A link opened while Block is closed keeps the setting, when the
+user lets Block open them: the entry it registers passes `--packaged` to
+the viewer (on Windows, the link command too), an entry registered before
+the launcher set the variable gets it at the next launch, the rest of its
+line kept, and Restart in VR keeps it. A launch without the variable never
+removes it: turning the links off and on again in the Preferences does.
+
+These checks need the release's own version number: build with
+`--release` from the release's Git tag (`vX.Y.Z`), or, from a source archive
+without Git, set `BLOCK_VERSION_TAG=vX.Y.Z` at build time. A build that
+identifies itself otherwise (`0.0.0+0.gunknown`, or a number with commits
+after the tag) checks nothing.
+
+## Saved passwords
+
+"Remember password" and the 30-day two-factor choice keep what they save in
+your desktop's wallet, through the Secret Service: KWallet, GNOME Keyring,
+KeePassXC with its Secret Service integration on, or any other provider of
+`org.freedesktop.secrets`. If none answers the first time the viewer reaches
+the wallet, which can be at the login itself, nothing is saved, in a file or
+anywhere else, until the viewer restarts.
+
+For a password, the chat says so after the login and "Remember password"
+turns itself off: start a wallet, restart the viewer and turn it on again.
+The two-factor choice gives no such message: the viewer asks for the code
+again at the next login.
 
 ## Second Life links
 
@@ -145,7 +194,6 @@ your desktop (GNOME, KDE and other GLib desktops read such paths).
 
 ## Not on Linux yet
 
-- Automatic installation of updates (above).
 - The crash window right after a crash: it opens at the next launch
   instead, and a native crash (a signal) leaves no trace in it.
 - Preferences › Sound and voice › "Mute when minimised" on Wayland: the
@@ -168,6 +216,33 @@ On Debian and Ubuntu, the build packages are `build-essential cmake clang
 pkg-config libasound2-dev libudev-dev libxkbcommon-dev libwayland-dev`, with
 Rust from [rustup.rs](https://rustup.rs).
 
+To work on the code with an AI agent, also install the search tools the
+agents are told to use ([AGENTS.md](https://github.com/squid-squared/Block-Viewer/blob/main/AGENTS.md), section 5, "Tools"):
+ripgrep (`rg`), `fd`, `jq` and `ast-grep`. They are optional; the Block
+tools' Repair installs them (below), or by hand:
+
+```bash
+sudo pacman -S --needed ripgrep fd jq ast-grep
+```
+
+On Debian and Ubuntu: `sudo apt install ripgrep fd-find jq` (`fd` is named
+`fdfind` there), and `cargo install ast-grep --locked`; Repair installs
+all but ast-grep there.
+
+### Development environment
+
+The Block tools run on Linux with PowerShell 7 (`pwsh`, needed first): the
+same menus as `block-tools.cmd`, explained in
+[the guide for humans](Guide-for-humans#the-block-tools-block-toolscmd). Clone the
+repository into a folder for the project, then run `block-tools.sh`:
+
+```bash
+git clone https://github.com/Aurora-Viewer/Aurora-Viewer block-viewer
+./block-viewer/block-tools.sh
+```
+
+Repair installs what is missing with `pacman` or `apt`, through `sudo`.
+
 ## Reporting a problem
 
 See [Reporting bugs](Reporting-bugs), and say that you are on Linux, with
@@ -177,6 +252,6 @@ your distribution and graphics card.
 
 See the cross-platform [VR setup and limitations](VR) guide. Linux uses the
 native Vulkan/OpenXR path; start WiVRn and connect the headset before launching
-Aurora. Quest 3 / WiVRn 26.9 / RTX 3090 is the human-validated configuration.
+Block. Quest 3 / WiVRn 26.9 / RTX 3090 is the human-validated configuration.
 The guide covers toolbar entry, Esc restoration, recording, dependencies and
 viewing-only limitations, plus Windows and experimental macOS setup.

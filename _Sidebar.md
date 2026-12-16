@@ -9,22 +9,26 @@
 - [Installing on macOS](Installing-on-macOS)
 - [Updates](Updates)
 - [Asset imports](Asset-imports)
-- [LiveMesh](LiveMesh)
-- [Motorcycle hand contacts](Hand-contacts)
-- [IK Edit and bone contacts](IK-Edit)
+- [LiveMesh](Blender-Live)
+- [IK Edit](IK-Edit)
 - [Create native animations](Animation-creation)
 - [Local photo poser](Poser)
 - [Dev Toolbox](Dev-Toolbox)
 
 **Contributing**
 
+- [Guide for humans](Guide-for-humans)
+- [Test options and profiling](Test-options)
 - [Translating the viewer](Translating)
 - [Branding and interface](Branding)
 
 **Technical**
 
+- [Architecture](Architecture)
 - [RLVa implementation status](RLVa)
 - [Licences and notices](Licences)
 
 **In the repository**
 
+- [Task tracking](https://github.com/squid-squared/Block-Viewer/blob/main/TASKS.md)
+- [Rules for AI agents](https://github.com/squid-squared/Block-Viewer/blob/main/AGENTS.md)
